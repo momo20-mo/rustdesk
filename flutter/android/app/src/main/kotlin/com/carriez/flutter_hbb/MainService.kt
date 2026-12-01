@@ -75,6 +75,9 @@ class MainService : Service() {
             Log.d(logTag,"Turn on Screen")
             wakeLock.acquire(5000)
         } else {
+            // Show the controller's operations as red ink on the controller device.
+            // Independent of the accessibility service, so it works without input permission.
+            InkOverlayService.onPointerInput(this, kind, mask, x, y)
             when (kind) {
                 0 -> { // touch
                     InputService.ctx?.onTouchInput(mask, x, y)
@@ -261,6 +264,7 @@ class MainService : Service() {
     override fun onDestroy() {
         checkMediaPermission()
         stopService(Intent(this, FloatingWindowService::class.java))
+        InkOverlayService.stop(this)
         super.onDestroy()
     }
 
@@ -687,6 +691,7 @@ class MainService : Service() {
         checkMediaPermission()
         stopForeground(true)
         stopService(Intent(this, FloatingWindowService::class.java))
+        InkOverlayService.stop(this)
         stopSelf()
     }
 

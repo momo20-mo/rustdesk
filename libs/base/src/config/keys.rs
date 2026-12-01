@@ -172,6 +172,9 @@ pub const OPTION_FLOATING_WINDOW_UNTOUCHABLE: &str = "floating-window-untouchabl
 pub const OPTION_FLOATING_WINDOW_TRANSPARENCY: &str = "floating-window-transparency";
 pub const OPTION_FLOATING_WINDOW_SVG: &str = "floating-window-svg";
 
+// android ink annotation (show remote operations as red ink on the host screen)
+pub const OPTION_ENABLE_INK_ANNOTATION: &str = "enable-ink-annotation";
+
 // android keep screen on
 pub const OPTION_KEEP_SCREEN_ON: &str = "keep-screen-on";
 
@@ -243,6 +246,7 @@ pub const KEYS_LOCAL_SETTINGS: &[&str] = &[
     OPTION_FLOATING_WINDOW_UNTOUCHABLE,
     OPTION_FLOATING_WINDOW_TRANSPARENCY,
     OPTION_FLOATING_WINDOW_SVG,
+    OPTION_ENABLE_INK_ANNOTATION,
     OPTION_KEEP_SCREEN_ON,
     // Client-side: keep client system awake during outgoing sessions (General setting)
     OPTION_KEEP_AWAKE_DURING_OUTGOING_SESSIONS,

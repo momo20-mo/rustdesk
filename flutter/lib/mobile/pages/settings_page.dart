@@ -76,6 +76,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
   var _checkUpdateOnStartup = false;
   var _showTerminalExtraKeys = false;
   var _floatingWindowDisabled = false;
+  var _inkAnnotationEnabled = true;
   var _keepScreenOn = KeepScreenOn.duringControlled; // relay on floating window
   var _enableAbr = false;
   var _denyLANDiscovery = false;
@@ -155,6 +156,8 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         mainGetLocalBoolOptionSync(kOptionKeepAwakeDuringOutgoingSessions);
     _showTerminalExtraKeys =
         mainGetLocalBoolOptionSync(kOptionEnableShowTerminalExtraKeys);
+    _inkAnnotationEnabled =
+        mainGetLocalBoolOptionSync(kOptionEnableInkAnnotation);
   }
 
   @override
@@ -706,6 +709,25 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         onToggle: bind.mainIsOptionFixed(key: kOptionDisableFloatingWindow)
             ? null
             : onFloatingWindowChanged));
+
+    onInkAnnotationChanged(bool toValue) async {
+      if (toValue) {
+        if (!await AndroidPermissionManager.check(kSystemAlertWindow)) {
+          if (!await AndroidPermissionManager.request(kSystemAlertWindow)) {
+            return;
+          }
+        }
+      }
+      await mainSetLocalBoolOption(kOptionEnableInkAnnotation, toValue);
+      setState(() => _inkAnnotationEnabled = toValue);
+    }
+
+    enhancementsTiles.add(SettingsTile.switchTile(
+        initialValue: _inkAnnotationEnabled,
+        title: Text(translate('Show remote operations')),
+        onToggle: isOptionFixed(kOptionEnableInkAnnotation)
+            ? null
+            : onInkAnnotationChanged));
 
     enhancementsTiles.add(_getPopupDialogRadioEntry(
       title: 'Keep screen on',
