@@ -1,8 +1,8 @@
 package com.carriez.flutter_hbb
 
 /**
- * Draws the controller's pointer operations as red ink strokes on top of the
- * whole screen on the controlled (host) Android device.
+ * Draws the controller's pointer operations as red ink strokes on the
+ * controlled (host) Android device, inside the system bar insets.
  *
  * Strokes are fed from [MainService.rustPointerInput], which is invoked for
  * every remote pointer event regardless of whether the accessibility
@@ -90,9 +90,10 @@ class InkOverlayService : Service() {
         }
         try {
             val view = InkView(this)
-            val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            // Keep the window inside the system bar insets: laying it over the
+            // notification/navigation bar makes some devices misplace the
+            // overlay (offset ink). The window stays click-through.
+            val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -177,6 +178,7 @@ class InkOverlayService : Service() {
     }
 
     companion object {
+        @Volatile
         private var instance: InkOverlayService? = null
         private var lastStartAttempt = 0L
 
@@ -244,6 +246,7 @@ class InkOverlayService : Service() {
         private val strokes = ArrayList<Stroke>()
         private var current: Stroke? = null
         private val handler = Handler(Looper.getMainLooper())
+        private val loc = IntArray(2)
 
         fun beginStroke(x: Float, y: Float) {
             // A new stroke starting before the previous one was released (a dropped
@@ -285,6 +288,9 @@ class InkOverlayService : Service() {
             handler.postDelayed({
                 strokes.remove(stroke)
                 invalidate()
+                if (strokes.isEmpty() && current == null) {
+                    InkOverlayService.instance?.removeOverlay()
+                }
             }, INK_STROKE_KEEP_MS)
         }
 
@@ -296,6 +302,13 @@ class InkOverlayService : Service() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            // Strokes are stored in absolute screen coordinates (the same space
+            // used by the accessibility gestures). The window is laid out inside
+            // the system bars, so shift the canvas by the window position to keep
+            // the ink aligned; points inside the bars fall outside and are clipped.
+            getLocationOnScreen(loc)
+            canvas.save()
+            canvas.translate(-loc[0].toFloat(), -loc[1].toFloat())
             for (stroke in strokes) {
                 if (stroke.pointCount <= 1) {
                     // A tap (down + up without movement) is drawn as a dot.
@@ -304,6 +317,7 @@ class InkOverlayService : Service() {
                     canvas.drawPath(stroke.path, strokePaint)
                 }
             }
+            canvas.restore()
         }
 
         private class Stroke {
