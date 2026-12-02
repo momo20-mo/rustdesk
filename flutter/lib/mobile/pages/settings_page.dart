@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:get/get.dart';
@@ -109,6 +110,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
   var _isUsingPublicServer = false;
   var _allowAskForNoteAtEndOfConnection = false;
   var _preventSleepWhileConnected = true;
+  var _tailnetKey = '';
 
   _SettingsState() {
     _enableAbr = option2bool(
@@ -158,6 +160,40 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         mainGetLocalBoolOptionSync(kOptionEnableShowTerminalExtraKeys);
     _inkAnnotationEnabled =
         mainGetLocalBoolOptionSync(kOptionEnableInkAnnotation);
+    _tailnetKey = bind.mainGetOptionSync(key: kOptionTailnetKey);
+  }
+
+  Future<void> _changeTailnetKey() async {
+    final controller = TextEditingController(text: _tailnetKey);
+    await gFFI.dialogManager.show((setState, close, context) {
+      return CustomAlertDialog(
+        title: const Text('Tailnet key'),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          decoration: const InputDecoration(hintText: 'tskey-...'),
+        ),
+        actions: [
+          dialogButton('Cancel', onPressed: close, isOutline: true),
+          dialogButton('OK', onPressed: () async {
+            final value = controller.text.trim();
+            await bind.mainSetOption(key: kOptionTailnetKey, value: value);
+            if (isAndroid) {
+              if (value.isEmpty) {
+                await gFFI.invokeMethod(AndroidChannel.kTailnetStop);
+              } else {
+                await bind.mainSetOption(key: kOptionDirectServer, value: 'Y');
+                await gFFI.invokeMethod(
+                    AndroidChannel.kTailnetStart, {'key': value});
+              }
+            }
+            this.setState(() => _tailnetKey = value);
+            close();
+          }),
+        ],
+        onCancel: close,
+      );
+    });
   }
 
   @override
@@ -805,6 +841,14 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 onPressed: (context) {
                   changeSocks5Proxy();
                 }),
+          if (isAndroid)
+            SettingsTile(
+                title: const Text('Tailnet key'),
+                leading: const Icon(Icons.router),
+                value: Text(_tailnetKey.isEmpty
+                    ? 'Not set'
+                    : '****${_tailnetKey.substring(_tailnetKey.length > 4 ? _tailnetKey.length - 4 : 0)}'),
+                onPressed: (context) => _changeTailnetKey()),
           if (isAndroid && !bind.isOutgoingOnly())
             SettingsTile(
                 title: Text(translate('Deploy')),

@@ -1,0 +1,44 @@
+name: rustdesk-android
+
+services:
+  builder:
+    build:
+      context: .
+      dockerfile: Dockerfile.android
+    image: rustdesk-android-builder:local
+    container_name: rustdesk-android-builder
+    restart: unless-stopped
+    working_dir: /workspace
+    volumes:
+      - ../:/workspace
+      - cargo-home:/root/.cargo
+      - rustup-home:/root/.rustup
+      - cargo-target:/cache/cargo-target
+      - pub-cache:/cache/pub-cache
+      - gradle-cache:/cache/gradle
+      - vcpkg-root:/opt/vcpkg
+      - flutter-sdk:/opt/flutter-3.24.5
+    environment:
+      ANDROID_HOME: /opt/android
+      ANDROID_SDK_ROOT: /opt/android
+      ANDROID_NDK_HOME: /opt/android/ndk/28.2.13676358
+      ANDROID_NDK_ROOT: /opt/android/ndk/28.2.13676358
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      VCPKG_ROOT: /opt/vcpkg
+      VCPKG_BINARY_SOURCES: clear;files,/cache/vcpkg,readwrite
+      CARGO_TARGET_DIR: /cache/cargo-target
+      PUB_CACHE: /cache/pub-cache
+      GRADLE_USER_HOME: /cache/gradle
+      PATH: /opt/flutter/bin:/opt/vcpkg:/root/.cargo/bin:/opt/android/cmdline-tools/latest/bin:/opt/android/platform-tools:/opt/android/build-tools/37.0.0:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    stdin_open: true
+    tty: true
+    command: ["sleep", "infinity"]
+
+volumes:
+  cargo-home:
+  rustup-home:
+  cargo-target:
+  pub-cache:
+  gradle-cache:
+  vcpkg-root:
+  flutter-sdk:

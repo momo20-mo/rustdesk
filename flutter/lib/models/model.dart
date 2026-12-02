@@ -4037,6 +4037,7 @@ class FFI {
   var version = '';
   var connType = ConnType.defaultConn;
   var closed = false;
+  VoidCallback? onClose;
 
   /// dialogManager use late to ensure init after main page binding [globalKey]
   late final dialogManager = OverlayDialogManager();
@@ -4381,6 +4382,9 @@ class FFI {
   /// Close the remote session.
   Future<void> close({bool closeSession = true}) async {
     closed = true;
+    final onCloseCallback = onClose;
+    onClose = null;
+    onCloseCallback?.call();
     if (isWeb) {
       platformFFI.clearVideoFrameCallback();
     }

@@ -59,6 +59,9 @@ const val PICK_IMPORT_DIRECTORY = "pick_import_directory"
 const val IMPORT_DIRECTORY = "import_directory"
 const val EXPORT_FILES = "export_files"
 const val GET_VALUE = "get_value"
+const val TAILNET_START = "tailnet_start"
+const val TAILNET_STOP = "tailnet_stop"
+const val TAILNET_STATUS = "tailnet_status"
 
 const val KEY_IS_SUPPORT_VOICE_CALL = "KEY_IS_SUPPORT_VOICE_CALL"
 

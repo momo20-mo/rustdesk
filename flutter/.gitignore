@@ -38,6 +38,10 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 jniLibs
+!android/app/src/main/jniLibs/
+!android/app/src/main/jniLibs/arm64-v8a/
+android/app/src/main/jniLibs/arm64-v8a/*
+!android/app/src/main/jniLibs/arm64-v8a/libsing_box.so
 .vscode
 
 # flutter rust bridge

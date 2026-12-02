@@ -179,6 +179,17 @@ void runMobileApp() async {
   if (isAndroid) platformFFI.syncAndroidServiceAppDirConfigPath();
   if (isAndroid) {
     await _configureAndroidDefaults();
+    // A session killed before its close callback can leave the temporary
+    // tailnet proxy persisted; start from a clean proxy state.
+    await bind.mainSetSocks(proxy: '', username: '', password: '');
+    final tailnetKey = bind.mainGetOptionSync(key: kOptionTailnetKey);
+    if (tailnetKey.isNotEmpty) {
+      // Tailnet peers reach this device through the direct server.
+      await bind.mainSetOption(key: kOptionDirectServer, value: 'Y');
+      gFFI.invokeMethod(AndroidChannel.kTailnetStart, {'key': tailnetKey});
+    } else {
+      gFFI.invokeMethod(AndroidChannel.kTailnetStop);
+    }
   }
   draggablePositions.load();
   await Future.wait([gFFI.abModel.loadCache(), gFFI.groupModel.loadCache()]);

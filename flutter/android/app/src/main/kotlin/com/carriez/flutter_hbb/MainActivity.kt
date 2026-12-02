@@ -657,6 +657,26 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                TAILNET_START -> {
+                    val key = (call.arguments as? Map<*, *>)?.get("key") as? String ?: ""
+                    TailnetService.start(context, key)
+                    result.success(TailnetService.isRunning())
+                }
+                TAILNET_STOP -> {
+                    TailnetService.stop()
+                    result.success(true)
+                }
+                TAILNET_STATUS -> {
+                    result.success(
+                        mapOf(
+                            "running" to TailnetService.isRunning(),
+                            "supported" to TailnetService.isSupported(),
+                            "error" to TailnetService.getLastError(),
+                            "mixed_port" to TailnetService.getMixedPort(),
+                            "api_port" to TailnetService.getApiPort()
+                        )
+                    )
+                }
                 GET_VALUE -> {
                     if (call.arguments is String) {
                         if (call.arguments == KEY_IS_SUPPORT_VOICE_CALL) {

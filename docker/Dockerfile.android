@@ -1,0 +1,90 @@
+FROM clipcascade/android-builder:local
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    ANDROID_HOME=/opt/android \
+    ANDROID_SDK_ROOT=/opt/android \
+    ANDROID_NDK_HOME=/opt/android/ndk/28.2.13676358 \
+    ANDROID_NDK_ROOT=/opt/android/ndk/28.2.13676358 \
+    JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+    VCPKG_ROOT=/opt/vcpkg \
+    CARGO_TARGET_DIR=/cache/cargo-target \
+    PUB_CACHE=/cache/pub-cache \
+    GRADLE_USER_HOME=/cache/gradle \
+    FLUTTER_VERSION=3.24.5 \
+    CARGO_NDK_VERSION=3.1.2 \
+    CARGO_EXPAND_VERSION=1.0.95 \
+    FLUTTER_RUST_BRIDGE_VERSION=1.80.1 \
+    VCPKG_COMMIT_ID=9e593bb18ea69cc5095e012465dcd675a822ed0d \
+    PATH=/opt/flutter/bin:/opt/vcpkg:/root/.cargo/bin:/opt/android/cmdline-tools/latest/bin:/opt/android/platform-tools:$PATH
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        autoconf automake bison ca-certificates cmake curl flex g++ \
+        g++-multilib gcc-multilib gettext git libclang-dev libc6-dev \
+        libssl-dev libtool libunwind-dev llvm-dev make nasm ninja-build \
+        pkg-config python3 texinfo unzip wget yasm zip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --default-toolchain 1.75 --profile minimal --component rustfmt \
+    && /root/.cargo/bin/rustup target add aarch64-linux-android \
+    && /root/.cargo/bin/cargo install cargo-ndk --version 3.1.2 --locked \
+    && /root/.cargo/bin/cargo install cargo-expand --version 1.0.95 --locked \
+    && /root/.cargo/bin/cargo install flutter_rust_bridge_codegen \
+        --version 1.80.1 --features uuid --locked
+
+RUN apt-get update && apt-get install -y --no-install-recommends xz-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY cache/flutter_linux_3.24.5-stable.tar.xz /tmp/flutter.tar.xz
+RUN tar -xJf /tmp/flutter.tar.xz -C /opt \
+    && rm /tmp/flutter.tar.xz \
+    && mv /opt/flutter /opt/flutter-3.24.5 \
+    && ln -s /opt/flutter-3.24.5 /opt/flutter \
+    && git config --global --add safe.directory /opt/flutter-3.24.5 \
+    && /opt/flutter/bin/flutter config --no-analytics \
+    && /opt/flutter/bin/flutter --version
+
+RUN git clone https://github.com/microsoft/vcpkg.git /opt/vcpkg \
+    && git -C /opt/vcpkg checkout 9e593bb18ea69cc5095e012465dcd675a822ed0d
+COPY cache/vcpkg-glibc /opt/vcpkg/vcpkg
+RUN chmod +x /opt/vcpkg/vcpkg \
+    && touch /opt/vcpkg/vcpkg.disable-metrics \
+    && /opt/vcpkg/vcpkg version --disable-metrics
+
+RUN git config --global url."https://github.com/webmproject/libwebm.git".insteadOf \
+        "https://chromium.googlesource.com/webm/libwebm" \
+    && git config --global http.lowSpeedLimit 0 \
+    && git config --global http.lowSpeedTime 600
+
+RUN mkdir -p /cache/cargo-target /cache/pub-cache /cache/gradle /cache/vcpkg \
+    && chmod -R 777 /cache
+
+# Build a sing-box binary that works as a plain Android executable:
+# link tailscale's androidbin fallback, which provides a netmon interface
+# getter without NETLINK_ROUTE (denied to untrusted_app since Android 11).
+ENV GO_VERSION=1.26.11 \
+    SING_BOX_VERSION=v1.15.0-alpha.16 \
+    GOPROXY=https://goproxy.cn,direct
+RUN wget -q -O /tmp/go.tar.gz \
+        https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz \
+    && tar -xzf /tmp/go.tar.gz -C /usr/local \
+    && rm /tmp/go.tar.gz \
+    && /usr/local/go/bin/go version
+RUN git clone --depth 1 --branch ${SING_BOX_VERSION} \
+        https://github.com/SagerNet/sing-box.git /opt/sing-box \
+    && sed -i '/"github.com\/sagernet\/sing-box\/protocol\/tailscale"/a\	_ "github.com/sagernet/tailscale/feature/androidbin"' \
+        /opt/sing-box/include/tailscale.go \
+    && cd /opt/sing-box \
+    && /usr/local/go/bin/go mod download \
+    && sed -i '/return nil, errors.New("androidbin: no outbound routes found")/c\		addrs = append(addrs, &net.IPNet{IP: net.IPv4(192, 0, 2, 1).To4(), Mask: net.CIDRMask(32, 32)})' \
+        /root/go/pkg/mod/github.com/sagernet/tailscale@*/feature/androidbin/androidbin.go \
+    && CGO_ENABLED=0 GOOS=android GOARCH=arm64 GOTOOLCHAIN=local \
+        /usr/local/go/bin/go build -trimpath \
+        -tags "with_tailscale,with_utls" \
+        -ldflags "-s -w -buildid=" -o /opt/sing-box-android-arm64 \
+        ./cmd/sing-box \
+    && chmod +x /opt/sing-box-android-arm64 \
+    && ls -lh /opt/sing-box-android-arm64
+
+WORKDIR /workspace
+CMD ["bash"]
