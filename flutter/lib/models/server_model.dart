@@ -191,8 +191,11 @@ class ServerModel with ChangeNotifier {
 
     // Input control is enabled by default on Android; Android still requires
     // the user to grant accessibility permission.
-    if (isMobile) {
+    if (isAndroid) {
       bind.mainSetOption(key: kOptionEnableKeyboard, value: 'Y');
+    } else if (isIOS) {
+      // Initial keyboard status is off on iOS; Android syncs it from InputService natively.
+      bind.mainSetOption(key: kOptionEnableKeyboard, value: 'N');
     }
   }
 
