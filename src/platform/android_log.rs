@@ -1,4 +1,5 @@
 use hbb_common::{
+    config::Config,
     flexi_logger::{
         opt_format,
         writers::{FileLogWriter, LogWriter},
@@ -12,15 +13,13 @@ use std::{io, sync::Once, time::Duration};
 const ERROR_INTERVAL: Duration = Duration::from_secs(60);
 const DEFAULT_LOG_MAX_BYTES: u64 = 16 * 1024 * 1024;
 const DEFAULT_LOG_FILE_COUNT: usize = 90;
-const LOG_DIR: &str = "/sdcard/rustdesk";
 
 pub fn initialize() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
-        std::fs::create_dir_all(LOG_DIR).ok();
         let result = Logger::try_with_env_or_str("debug,reqwest=warn,hyper_util=warn,rustls=warn,webrtc-sctp=warn,webrtc=warn,webrtc_ice::agent::agent_internal=error,webrtc::peer_connection=error")
             .and_then(|logger| {
-                let default_writer = FileLogWriter::builder(FileSpec::default().directory(LOG_DIR))
+                let default_writer = FileLogWriter::builder(FileSpec::default().directory(Config::log_path()))
                     .format(opt_format)
                     .rotate(
                         Criterion::AgeOrSize(Age::Day, DEFAULT_LOG_MAX_BYTES),
