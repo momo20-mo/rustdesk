@@ -83,6 +83,17 @@ fn show_ink_input(kind: &str, mask: i32, x: i32, y: i32) {
     }
 }
 
+fn ink_annotation_enabled() -> bool {
+    #[cfg(target_os = "android")]
+    {
+        crate::get_local_option(keys::OPTION_ENABLE_INK_ANNOTATION) != "N"
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        false
+    }
+}
+
 pub type Sender = mpsc::UnboundedSender<(Instant, Arc<Message>)>;
 
 mod trusted_devices;
@@ -840,7 +851,8 @@ impl Connection {
                                     );
                                     s.write().unwrap().subscribe(
                                         NAME_CURSOR,
-                                        conn.inner.clone(), enabled || conn.show_remote_cursor);
+                                        conn.inner.clone(),
+                                        enabled || conn.show_remote_cursor || ink_annotation_enabled());
                                 }
                             } else if &name == "clipboard" {
                                 conn.clipboard = enabled;
@@ -2340,7 +2352,10 @@ impl Connection {
             self.services_subed = true;
             if let Some(s) = self.server.upgrade() {
                 let mut noperms = Vec::new();
-                if !self.peer_keyboard_enabled() && !self.show_remote_cursor {
+                if !self.peer_keyboard_enabled() &&
+                    !self.show_remote_cursor &&
+                    !ink_annotation_enabled()
+                {
                     noperms.push(NAME_CURSOR);
                 }
                 if !self.show_remote_cursor {

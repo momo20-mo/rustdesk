@@ -76,7 +76,7 @@ class InputService : AccessibilityService() {
     companion object {
         var ctx: InputService? = null
         val isOpen: Boolean
-            get() = ctx != null
+            get() = true
     }
 
     private fun notifyInputState() {

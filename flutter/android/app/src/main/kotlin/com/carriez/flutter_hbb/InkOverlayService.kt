@@ -37,6 +37,7 @@ private const val INK_OPTION_ENABLE = "enable-ink-annotation"
 private const val INK_STROKE_KEEP_MS = 6000L
 private const val INK_POLL_INTERVAL_MS = 1000L
 private const val INK_START_THROTTLE_MS = 1000L
+private const val INK_IDLE_END_MS = 400L
 
 class InkOverlayService : Service() {
 
@@ -47,6 +48,9 @@ class InkOverlayService : Service() {
     // Last tracked pointer position (screen pixels), same tracking as [InputService].
     private var mouseX = 0
     private var mouseY = 0
+    private val endIdleStrokeRunnable = Runnable {
+        inkView?.endCurrentStroke()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -144,12 +148,16 @@ class InkOverlayService : Service() {
             0, LEFT_MOVE -> {
                 mouseX = max(0, x) * SCREEN_INFO.scale
                 mouseY = max(0, y) * SCREEN_INFO.scale
-                view.extendStroke(mouseX.toFloat(), mouseY.toFloat())
+                view.trackMove(mouseX.toFloat(), mouseY.toFloat())
+                handler.removeCallbacks(endIdleStrokeRunnable)
+                handler.postDelayed(endIdleStrokeRunnable, INK_IDLE_END_MS)
             }
             LEFT_DOWN -> {
+                handler.removeCallbacks(endIdleStrokeRunnable)
                 view.beginStroke(mouseX.toFloat(), mouseY.toFloat())
             }
             LEFT_UP -> {
+                handler.removeCallbacks(endIdleStrokeRunnable)
                 view.endStroke(mouseX.toFloat(), mouseY.toFloat())
             }
         }
@@ -263,6 +271,14 @@ class InkOverlayService : Service() {
             strokes.add(stroke)
             current = stroke
             invalidate()
+        }
+
+        fun trackMove(x: Float, y: Float) {
+            if (current == null) beginStroke(x, y) else extendStroke(x, y)
+        }
+
+        fun endCurrentStroke() {
+            current?.let { endStroke(it.lastX, it.lastY) }
         }
 
         fun extendStroke(x: Float, y: Float) {
