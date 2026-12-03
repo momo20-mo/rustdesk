@@ -20,7 +20,8 @@ java -version 2>&1 | head -1
 
 if [ ! -d /opt/android/platforms/android-36 ]; then
     log "installing Android platform 36"
-    yes | sdkmanager --sdk_root=/opt/android "platforms;android-36" "build-tools;36.0.0" >/dev/null
+    yes | sdkmanager --sdk_root=/opt/android "platforms;android-36" "build-tools;36.0.0" >/dev/null || true
+    test -d /opt/android/platforms/android-36
 fi
 
 if [ ! -d "$VCPKG_ROOT/installed/arm64-android" ]; then

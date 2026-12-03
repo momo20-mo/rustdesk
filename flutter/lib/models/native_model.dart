@@ -15,6 +15,8 @@ import 'package:path_provider/path_provider.dart';
 import '../common.dart';
 import '../generated_bridge.dart';
 
+const kAndroidSharedDir = '/sdcard/rustdesk';
+
 final class RgbaFrame extends Struct {
   @Uint32()
   external int len;
@@ -173,10 +175,12 @@ class PlatformFFI {
       _startListenEvent(_ffiBind); // global event
       try {
         if (isAndroid) {
-          // Android file transfer uses app-specific storage. User-selected
-          // files enter and leave this workspace through the system picker.
-          _homeDir = (await getExternalStorageDirectory())?.path ??
-              (await getApplicationSupportDirectory()).path;
+          _homeDir = kAndroidSharedDir;
+          try {
+            await Directory(_homeDir).create(recursive: true);
+          } catch (e) {
+            debugPrint('Unable to create $_homeDir: $e');
+          }
         } else if (isIOS) {
           // The previous code was `_homeDir = (await getDownloadsDirectory())?.path ?? '';`,
           // which provided the `downloads` path in the sandbox.

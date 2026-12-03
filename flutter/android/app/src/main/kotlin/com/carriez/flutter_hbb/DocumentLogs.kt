@@ -27,13 +27,6 @@ internal class DocumentLogs(private val context: Context) {
     private var failure: Exception? = null
     private val lock = ReentrantLock()
 
-    init {
-        setEnabled(grant() != null)
-    }
-
-    @androidx.annotation.Keep
-    private external fun setEnabled(enabled: Boolean)
-
     private fun grant(): Uri? = prefs.getString(LOG_GRANT, null)?.let(Uri::parse)
 
     fun hasPermission(): Boolean {
@@ -106,7 +99,6 @@ internal class DocumentLogs(private val context: Context) {
         }
         val permissions = flags and GRANT_FLAGS
         require(permissions == GRANT_FLAGS) { "Read and write access is required for logs" }
-        setEnabled(false)
         resolver.takePersistableUriPermission(uri, permissions)
         ensureDirectory(uri)
         closeOutput()
@@ -117,7 +109,6 @@ internal class DocumentLogs(private val context: Context) {
     }
 
     fun ensureReady(): Boolean = lock.withLock {
-        setEnabled(false)
         if (!hasPermission()) return false
         val uri = grant() ?: return false
         val root = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
@@ -125,7 +116,6 @@ internal class DocumentLogs(private val context: Context) {
         ensureDirectory(uri)
         failure = null
         if (output == null) openNext(uri)
-        setEnabled(true)
         return true
     }
 
@@ -154,7 +144,6 @@ internal class DocumentLogs(private val context: Context) {
             written += bytes.size
             return true
         } catch (error: Exception) {
-            setEnabled(false)
             failure = error
             try {
                 closeOutput()
