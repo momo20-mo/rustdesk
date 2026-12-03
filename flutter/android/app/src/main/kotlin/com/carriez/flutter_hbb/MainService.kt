@@ -75,9 +75,6 @@ class MainService : Service() {
             Log.d(logTag,"Turn on Screen")
             wakeLock.acquire(5000)
         } else {
-            // Show the controller's operations as red ink on the controller device.
-            // Independent of the accessibility service, so it works without input permission.
-            InkOverlayService.onPointerInput(this, kind, mask, x, y)
             when (kind) {
                 0 -> { // touch
                     InputService.ctx?.onTouchInput(mask, x, y)
@@ -89,6 +86,13 @@ class MainService : Service() {
                 }
             }
         }
+    }
+
+    @Keep
+    fun rustInkInput(kind: Int, mask: Int, x: Int, y: Int) {
+        // Kept separate from rustPointerInput: Rust sends ink events even when
+        // input control is off, since drawing does not need accessibility access.
+        InkOverlayService.onPointerInput(this, kind, mask, x, y)
     }
 
     @Keep

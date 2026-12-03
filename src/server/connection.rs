@@ -52,6 +52,8 @@ use base::{
 };
 #[cfg(any(target_os = "android", target_os = "ios"))]
 use scrap::android::{call_main_service_key_event, call_main_service_pointer_input};
+#[cfg(target_os = "android")]
+use scrap::android::call_main_service_ink_input;
 use scrap::camera;
 use serde_derive::Serialize;
 use serde_json::{json, value::Value};
@@ -73,6 +75,14 @@ use windows::Win32::Foundation::{CloseHandle, HANDLE};
 
 #[cfg(windows)]
 use crate::virtual_display_manager;
+
+#[cfg(target_os = "android")]
+fn show_ink_input(kind: &str, mask: i32, x: i32, y: i32) {
+    if let Err(error) = call_main_service_ink_input(kind, mask, x, y) {
+        log::trace!("call_main_service_ink_input fail: {}", error);
+    }
+}
+
 pub type Sender = mpsc::UnboundedSender<(Instant, Arc<Message>)>;
 
 mod trusted_devices;
@@ -3276,6 +3286,8 @@ impl Connection {
                         return true;
                     }
                     #[cfg(target_os = "android")]
+                    show_ink_input("mouse", me.mask, me.x, me.y);
+                    #[cfg(target_os = "android")]
                     if !self.peer_keyboard_enabled() {
                         self.update_auto_disconnect_timer();
                         return true;
@@ -3318,6 +3330,18 @@ impl Connection {
                 Some(message::Union::PointerDeviceEvent(pde)) => {
                     if self.is_authed_view_camera_conn() {
                         return true;
+                    }
+                    #[cfg(target_os = "android")]
+                    if let Some(pointer_device_event::Union::TouchEvent(touch)) = &pde.union {
+                        match &touch.union {
+                            Some(touch_event::Union::PanStart(pan)) =>
+                                show_ink_input("touch", 4, pan.x, pan.y),
+                            Some(touch_event::Union::PanUpdate(pan)) =>
+                                show_ink_input("touch", 5, pan.x, pan.y),
+                            Some(touch_event::Union::PanEnd(pan)) =>
+                                show_ink_input("touch", 6, pan.x, pan.y),
+                            _ => {}
+                        }
                     }
                     #[cfg(target_os = "android")]
                     if !self.peer_keyboard_enabled() {
