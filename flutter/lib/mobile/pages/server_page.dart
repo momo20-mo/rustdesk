@@ -15,6 +15,7 @@ import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
 import '../../utils/android_documents.dart';
 import 'home_page.dart';
+import 'tailnet_page.dart';
 
 class ServerPage extends StatefulWidget implements PageShape {
   @override
@@ -44,6 +45,20 @@ class _DropDownAction extends StatelessWidget {
         tooltip: "",
         icon: const Icon(Icons.more_vert),
         itemBuilder: (context) {
+          if (isShareApp) {
+            return [
+              if (!isChangeIdDisabled())
+                PopupMenuItem(
+                  enabled: gFFI.serverModel.connectStatus > 0,
+                  value: "changeID",
+                  child: Text(translate("Change ID")),
+                ),
+              const PopupMenuItem(
+                value: "tailnetKey",
+                child: Text('Tailnet key'),
+              ),
+            ];
+          }
           listTile(String text, bool checked) {
             return ListTile(
                 title: Text(translate(text)),
@@ -135,6 +150,8 @@ class _DropDownAction extends StatelessWidget {
         onSelected: (value) async {
           if (value == "changeID") {
             changeIdDialog();
+          } else if (value == "tailnetKey") {
+            await _changeTailnetKey();
           } else if (value == "setPermanentPassword") {
             setPasswordDialog();
           } else if (value == "setTemporaryPasswordLength") {
@@ -180,6 +197,39 @@ class _DropDownAction extends StatelessWidget {
   }
 }
 
+Future<void> _changeTailnetKey() async {
+  final controller = TextEditingController(
+      text: bind.mainGetOptionSync(key: kOptionTailnetKey));
+  await gFFI.dialogManager.show((setState, close, context) {
+    return CustomAlertDialog(
+      title: const Text('Tailnet key'),
+      content: TextField(
+        controller: controller,
+        obscureText: true,
+        decoration: const InputDecoration(hintText: 'tskey-...'),
+      ),
+      actions: [
+        dialogButton('Cancel', onPressed: close, isOutline: true),
+        dialogButton('OK', onPressed: () async {
+          final value = controller.text.trim();
+          await bind.mainSetOption(key: kOptionTailnetKey, value: value);
+          if (isAndroid) {
+            if (value.isEmpty) {
+              await gFFI.invokeMethod(AndroidChannel.kTailnetStop);
+            } else {
+              await bind.mainSetOption(key: kOptionDirectServer, value: 'Y');
+              await gFFI.invokeMethod(
+                  AndroidChannel.kTailnetStart, {'key': value});
+            }
+          }
+          close();
+        }),
+      ],
+      onCancel: close,
+    );
+  });
+}
+
 class _ServerPageState extends State<ServerPage> {
   Timer? _updateTimer;
 
@@ -215,7 +265,12 @@ class _ServerPageState extends State<ServerPage> {
                             ? ServerInfo()
                             : ServiceNotRunningNotification(),
                         const ConnectionManager(),
-                        const PermissionChecker(),
+                        if (!isShareApp) const PermissionChecker(),
+                        if (isShareApp)
+                          SizedBox(
+                            height: 420,
+                            child: TailnetPage(hideSelf: true),
+                          ),
                         SizedBox.fromSize(size: const Size(0, 15.0)),
                       ],
                     ),
@@ -531,6 +586,7 @@ class ServerInfo extends StatelessWidget {
                   })
             ]).marginOnly(left: 39, bottom: 10),
             // Password
+            if (!isShareApp) ...[
             Row(children: [
               const Icon(Icons.lock_outline, color: Colors.grey, size: iconSize)
                   .marginOnly(right: iconMarginRight),
@@ -560,6 +616,7 @@ class ServerInfo extends StatelessWidget {
                           })
                     ])
             ]).marginOnly(left: 40, bottom: 15),
+            ],
             ConnectionStateNotification()
           ],
         ));

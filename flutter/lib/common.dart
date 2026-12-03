@@ -64,6 +64,8 @@ final isWebOnMacOs = isWebOnMacOS_;
 var isMobile = isAndroid || isIOS;
 var version = '';
 var androidApplicationName = '';
+bool get isShareApp =>
+    isAndroid && androidApplicationName.toLowerCase().contains('share');
 int androidVersion = 0;
 
 // Only used on Linux.

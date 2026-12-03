@@ -71,6 +71,7 @@ class HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return WillPopScope(
         onWillPop: () async {
+          if (isShareApp) return true;
           if (_selectedIndex != 0) {
             setState(() {
               _selectedIndex = 0;
@@ -87,7 +88,9 @@ class HomePageState extends State<HomePage> {
             title: appTitle(),
             actions: _pages.elementAt(_selectedIndex).appBarActions,
           ),
-          bottomNavigationBar: BottomNavigationBar(
+          bottomNavigationBar: isShareApp
+              ? null
+              : BottomNavigationBar(
             key: navigationBarKey,
             items: _pages
                 .map((page) =>
@@ -157,6 +160,9 @@ class HomePageState extends State<HomePage> {
           ),
         ],
       );
+    }
+    if (isShareApp) {
+      return Text(androidApplicationName);
     }
     return Text(bind.mainGetAppNameSync());
   }

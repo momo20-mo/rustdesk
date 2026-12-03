@@ -11,6 +11,10 @@ import 'package:get/get.dart';
 const _directAccessPort = 21118;
 
 class TailnetPage extends StatefulWidget implements PageShape {
+  final bool hideSelf;
+
+  const TailnetPage({Key? key, this.hideSelf = false}) : super(key: key);
+
   @override
   final String title = 'Tailnet';
 
@@ -152,12 +156,18 @@ class _TailnetPageState extends State<TailnetPage> {
           ),
         );
       }
-      final hasPeers = peers.isNotEmpty;
+      final visiblePeers = widget.hideSelf
+          ? peers.where((peer) => !peer.isSelf).toList()
+          : peers.toList();
+      final hasPeers = visiblePeers.isNotEmpty;
       final selfCount = peers.where((peer) => peer.isSelf).length;
       return ListView.separated(
-        itemCount: 1 + peers.length + (hasPeers ? 0 : 1),
+        itemCount: 1 + visiblePeers.length + (hasPeers ? 0 : 1),
         separatorBuilder: (_, index) {
-          if (hasPeers && selfCount > 0 && index == selfCount) {
+          if (!widget.hideSelf &&
+              hasPeers &&
+              selfCount > 0 &&
+              index == selfCount) {
             return const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Divider(thickness: 2),
@@ -167,17 +177,34 @@ class _TailnetPageState extends State<TailnetPage> {
         },
         itemBuilder: (_, index) {
           if (index == 0) {
+            final isRunning =
+                tailStatus.value.trim().toLowerCase() == 'running';
+            final color = isRunning ? Colors.green : Colors.red;
             return ListTile(
-              leading: const Icon(Icons.router),
+              leading: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color,
+                  boxShadow: [
+                    BoxShadow(color: color.withOpacity(0.6), blurRadius: 10),
+                  ],
+                ),
+              ),
               title: const Text('Tailnet status'),
               subtitle: Text(
-                  tailStatus.value.isEmpty ? 'Unknown' : tailStatus.value),
+                  tailStatus.value.isEmpty ? 'Unknown' : tailStatus.value,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  )),
             );
           }
           if (!hasPeers) {
             return const ListTile(title: Text('No Tailnet devices found'));
           }
-          final peer = peers[index - 1];
+          final peer = visiblePeers[index - 1];
           return ListTile(
             leading: Icon(peer.online ? Icons.cloud_done : Icons.cloud_off,
                 color: peer.online ? Colors.green : Colors.grey),
