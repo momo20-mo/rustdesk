@@ -20,7 +20,11 @@ import 'home_page.dart';
 
 /// Connection page for connecting to a remote peer.
 class ConnectionPage extends StatefulWidget implements PageShape {
-  ConnectionPage({Key? key, required this.appBarActions}) : super(key: key);
+  final bool idOnly;
+
+  ConnectionPage(
+      {Key? key, required this.appBarActions, this.idOnly = false})
+      : super(key: key);
 
   @override
   final icon = const Icon(Icons.connected_tv);
@@ -80,6 +84,10 @@ class _ConnectionPageState extends State<ConnectionPage> {
   @override
   Widget build(BuildContext context) {
     Provider.of<FfiModel>(context);
+    if (widget.idOnly) {
+      return _buildRemoteIDTextField()
+          .marginOnly(top: 2, left: 10, right: 10);
+    }
     return CustomScrollView(
       slivers: [
         SliverList(

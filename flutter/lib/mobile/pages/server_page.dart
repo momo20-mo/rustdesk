@@ -14,6 +14,7 @@ import '../../consts.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
 import '../../utils/android_documents.dart';
+import 'connection_page.dart';
 import 'home_page.dart';
 import 'tailnet_page.dart';
 
@@ -260,6 +261,9 @@ class _ServerPageState extends State<ServerPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
+                        if (isShareApp)
+                          ConnectionPage(
+                              appBarActions: const [], idOnly: true),
                         buildPresetPasswordWarningMobile(),
                         gFFI.serverModel.isStart
                             ? ServerInfo()
@@ -267,9 +271,12 @@ class _ServerPageState extends State<ServerPage> {
                         const ConnectionManager(),
                         if (!isShareApp) const PermissionChecker(),
                         if (isShareApp)
-                          SizedBox(
-                            height: 420,
-                            child: TailnetPage(hideSelf: true),
+                          PaddingCard(
+                            title: 'Tailnet',
+                            child: SizedBox(
+                              height: 360,
+                              child: TailnetPage(hideSelf: true),
+                            ),
                           ),
                         SizedBox.fromSize(size: const Size(0, 15.0)),
                       ],

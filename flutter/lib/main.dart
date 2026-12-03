@@ -223,6 +223,7 @@ Future<void> _configureAndroidDefaults() async {
   await bind.mainSetLocalOption(key: 'show-scam-warning', value: 'N');
   await bind.mainSetLocalOption(key: 'enable-check-update', value: 'N');
   await bind.mainSetLocalOption(key: 'allow-auto-update', value: 'N');
+  await bind.mainSetLocalOption(key: kCommConfKeyTheme, value: 'dark');
 }
 
 void runMultiWindow(
