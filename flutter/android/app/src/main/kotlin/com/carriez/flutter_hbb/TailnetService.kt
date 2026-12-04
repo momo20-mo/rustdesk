@@ -245,6 +245,7 @@ object TailnetService {
             put("state_directory", stateDir.absolutePath)
             put("accept_routes", false)
             put("system_interface", false)
+            put("domain_resolver", "tailscale-hosts")
         }
         val mixedInbound = JSONObject().apply {
             put("type", "mixed")
@@ -278,12 +279,40 @@ object TailnetService {
         }
         // An app UID cannot reach the netd resolver at 127.0.0.1:53, which is
         // what /etc/resolv.conf points to. Use the system DNS reported by
-        // ConnectivityManager. Only one server: the tailscale dialer requires
-        // an explicit domain_resolver when more than one transport exists.
+        // ConnectivityManager. The tailscale endpoint resolves the control
+        // plane through its own tagged hosts server so the dialer always has a
+        // single resolver even when more than one DNS transport exists.
         val dns = JSONObject().apply {
             put(
                 "servers",
                 JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("type", "hosts")
+                        put("tag", "tailscale-hosts")
+                        put("predefined", JSONObject().apply {
+                            put("controlplane.tailscale.com", JSONArray().apply {
+                                listOf(
+                                    "192.200.0.101",
+                                    "192.200.0.252",
+                                    "192.200.0.114",
+                                    "192.200.0.103",
+                                    "192.200.0.106",
+                                    "192.200.0.111",
+                                    "192.200.0.110",
+                                    "192.200.0.107",
+                                    "192.200.0.105",
+                                    "2606:b740:49::113",
+                                    "2606:b740:49::101",
+                                    "2606:b740:49::109",
+                                    "2606:b740:49::102",
+                                    "2606:b740:49::115",
+                                    "2606:b740:49::111",
+                                    "2606:b740:49::107",
+                                    "2606:b740:49::103",
+                                ).forEach { put(it) }
+                            })
+                        })
+                    })
                     systemDnsServers(context).take(1).forEach { server ->
                         put(JSONObject().apply {
                             put("type", "udp")
