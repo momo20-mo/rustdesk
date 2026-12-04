@@ -46,7 +46,7 @@ class _TailnetPageState extends State<TailnetPage> {
   void initState() {
     super.initState();
     _api = TailnetApi(onUpdate: (devices, message, status) {
-      peers.value = devices;
+      peers.value = devices.where((peer) => peer.online).toList();
       error.value = message ?? '';
       tailStatus.value = status;
     });

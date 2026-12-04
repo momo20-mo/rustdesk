@@ -199,6 +199,15 @@ void runMobileApp() async {
   }
   runApp(App());
   await initUniLinks();
+  if (isAndroid) {
+    final pending = await gFFI
+        .invokeMethodWithResult<Map<dynamic, dynamic>>(AndroidChannel.kTakeConnectIntent);
+    if (pending != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(connectFromIntent(pending));
+      });
+    }
+  }
 }
 
 Future<void> _configureAndroidDefaults() async {

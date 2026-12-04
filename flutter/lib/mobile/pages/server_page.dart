@@ -1059,6 +1059,11 @@ void androidChannelInit() {
             }
             break;
           }
+        case "on_connect_intent":
+          {
+            unawaited(connectFromIntent(arguments as Map<dynamic, dynamic>));
+            break;
+          }
       }
     } catch (e) {
       debugPrintStack(label: "MethodCallHandler err:$e");

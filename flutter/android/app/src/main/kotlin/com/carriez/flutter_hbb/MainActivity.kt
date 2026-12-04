@@ -51,6 +51,7 @@ class MainActivity : FlutterActivity() {
         private var _rdClipboardManager: RdClipboardManager? = null
         val rdClipboardManager: RdClipboardManager?
             get() = _rdClipboardManager;
+        private var pendingConnectIntent: Map<String, Any>? = null
     }
 
     private val channelTag = "mChannel"
@@ -250,6 +251,27 @@ class MainActivity : FlutterActivity() {
         if (_rdClipboardManager == null) {
             _rdClipboardManager = RdClipboardManager(getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
             FFI.setClipboardManager(_rdClipboardManager!!)
+        }
+        handleConnectIntent(intent, deliver = false)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleConnectIntent(intent, deliver = true)
+    }
+
+    private fun handleConnectIntent(intent: Intent, deliver: Boolean) {
+        if (intent.action != ACT_CONNECT) return
+        val target = intent.getStringExtra(EXT_CONNECT_TARGET)?.trim()
+        if (target.isNullOrEmpty()) return
+        val args = mapOf(
+            "target" to target,
+            "useProxy" to intent.getBooleanExtra(EXT_CONNECT_USE_PROXY, false)
+        )
+        pendingConnectIntent = args
+        if (deliver) {
+            flutterMethodChannel?.invokeMethod(ON_CONNECT_INTENT, args)
+            pendingConnectIntent = null
         }
     }
 
@@ -676,6 +698,10 @@ class MainActivity : FlutterActivity() {
                             "api_port" to TailnetService.getApiPort()
                         )
                     )
+                }
+                TAKE_CONNECT_INTENT -> {
+                    result.success(pendingConnectIntent)
+                    pendingConnectIntent = null
                 }
                 GET_VALUE -> {
                     if (call.arguments is String) {

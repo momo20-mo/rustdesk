@@ -499,6 +499,7 @@ class AndroidChannel {
   static final kTailnetStart = "tailnet_start";
   static final kTailnetStop = "tailnet_stop";
   static final kTailnetStatus = "tailnet_status";
+  static final kTakeConnectIntent = "take_connect_intent";
 }
 
 /// flutter/packages/flutter/lib/src/services/keyboard_key.dart -> _keyLabels

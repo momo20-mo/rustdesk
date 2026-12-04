@@ -35,6 +35,9 @@ const val EXT_INIT_FROM_BOOT = "EXT_INIT_FROM_BOOT"
 const val EXT_MEDIA_PROJECTION_RES_INTENT = "MEDIA_PROJECTION_RES_INTENT"
 const val EXT_MEDIA_PROJECTION_RESULT_RECEIVER = "MEDIA_PROJECTION_RESULT_RECEIVER"
 const val EXT_LOGIN_REQ_NOTIFY = "LOGIN_REQ_NOTIFY"
+const val ACT_CONNECT = "com.carriez.flutter_hbb.CONNECT"
+const val EXT_CONNECT_TARGET = "target"
+const val EXT_CONNECT_USE_PROXY = "use_proxy"
 
 // Activity requestCode
 const val REQ_INVOKE_PERMISSION_ACTIVITY_MEDIA_PROJECTION = 101
@@ -62,6 +65,8 @@ const val GET_VALUE = "get_value"
 const val TAILNET_START = "tailnet_start"
 const val TAILNET_STOP = "tailnet_stop"
 const val TAILNET_STATUS = "tailnet_status"
+const val TAKE_CONNECT_INTENT = "take_connect_intent"
+const val ON_CONNECT_INTENT = "on_connect_intent"
 
 const val KEY_IS_SUPPORT_VOICE_CALL = "KEY_IS_SUPPORT_VOICE_CALL"
 

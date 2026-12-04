@@ -2769,6 +2769,43 @@ connect(BuildContext context, String id,
   }
 }
 
+Future<void> connectFromIntent(Map<dynamic, dynamic> args) async {
+  final target = (args['target'] as String?)?.trim();
+  final context = Get.context;
+  if (target == null || target.isEmpty || context == null) return;
+
+  var proxySet = false;
+  List<String> socks = const [];
+  if (args['useProxy'] == true) {
+    final status = await gFFI.invokeMethodWithResult<Map<dynamic, dynamic>>(
+        AndroidChannel.kTailnetStatus);
+    final mixedPort = status?['mixed_port'] as int? ?? 0;
+    if (mixedPort > 0) {
+      socks = await bind.mainGetSocks();
+      await bind.mainSetSocks(
+          proxy: '127.0.0.1:$mixedPort', username: '', password: '');
+      gFFI.onClose = () => unawaited(_restoreIntentSocks(socks));
+      proxySet = true;
+    }
+  }
+  try {
+    await connect(context, target);
+  } catch (_) {
+    if (proxySet) {
+      gFFI.onClose = null;
+      await _restoreIntentSocks(socks);
+    }
+  }
+}
+
+Future<void> _restoreIntentSocks(List<String> socks) async {
+  await bind.mainSetSocks(
+    proxy: socks.isNotEmpty ? socks[0] : '',
+    username: socks.length > 1 ? socks[1] : '',
+    password: socks.length > 2 ? socks[2] : '',
+  );
+}
+
 Map<String, String> getHttpHeaders() {
   return {
     'Authorization': 'Bearer ${bind.mainGetLocalOption(key: 'access_token')}'
